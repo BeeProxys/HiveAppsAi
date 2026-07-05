@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>HiveApps — AI App Builder</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐝</text></svg>">
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- BOOT SCREEN -->
+<!-- ============================================================ -->
+<div id="boot-screen">
+  <div class="boot-hex">⬡</div>
+  <div class="boot-title">HIVE<span>APPS</span></div>
+  <div class="boot-sub">Spinning up the hive…</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- APP SHELL -->
+<!-- ============================================================ -->
+<div id="app" class="hidden">
+
+  <!-- TOP TOOLBAR -->
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <button id="btn-toggle-explorer" class="icon-btn" title="Toggle Explorer">☰</button>
+      <div class="brand"><span class="brand-hex">⬡</span> Hive<span class="brand-accent">Apps</span></div>
+      <div class="project-name" id="project-name-display">No project open</div>
+    </div>
+
+    <div class="toolbar-center">
+      <select id="model-selector" title="Local AI Model" class="model-select"></select>
+      <button id="btn-load-model" class="btn btn-ghost">Load Model</button>
+      <div id="model-status" class="model-status">Not loaded</div>
+    </div>
+
+    <div class="toolbar-right">
+      <button id="btn-preview" class="btn btn-accent" title="Preview Project">▶ Preview</button>
+      <button id="btn-run" class="btn btn-ghost" title="Run Project">⚙ Run</button>
+      <button id="btn-export" class="btn btn-ghost" title="Export ZIP">⇩ Export</button>
+      <button id="btn-import" class="btn btn-ghost" title="Import ZIP">⇧ Import</button>
+      <input type="file" id="import-file-input" accept=".zip" class="hidden" />
+      <button id="btn-settings" class="icon-btn" title="Settings">⚙</button>
+      <button id="btn-toggle-chat" class="icon-btn" title="Toggle AI Chat">💬</button>
+    </div>
+  </header>
+
+  <!-- MAIN BODY: explorer | editor | chat -->
+  <div class="main-body">
+
+    <!-- LEFT: PROJECT EXPLORER -->
+    <aside id="explorer-panel" class="panel explorer-panel">
+      <div class="panel-header">
+        <span>Projects</span>
+        <div class="panel-header-actions">
+          <button id="btn-new-project" class="icon-btn-sm" title="New Project">＋</button>
+        </div>
+      </div>
+      <select id="project-selector" class="project-select"></select>
+      <div class="panel-header sub-header">
+        <span>Files</span>
+        <div class="panel-header-actions">
+          <button id="btn-new-file" class="icon-btn-sm" title="New File">📄</button>
+          <button id="btn-new-folder" class="icon-btn-sm" title="New Folder">📁</button>
+        </div>
+      </div>
+      <div id="file-tree" class="file-tree"></div>
+      <div class="panel-footer">
+        <label class="autosave-toggle">
+          <input type="checkbox" id="autosave-toggle" checked />
+          Autosave
+        </label>
+      </div>
+    </aside>
+
+    <!-- CENTER: EDITOR + PREVIEW + TERMINAL -->
+    <main class="center-panel">
+      <div class="editor-tabs" id="editor-tabs"></div>
+      <div id="monaco-editor" class="monaco-editor-container"></div>
+
+      <div id="empty-editor-state" class="empty-state">
+        <div class="empty-hex">⬡</div>
+        <p>Open a file to start editing, or ask the Hive AI to build something.</p>
+      </div>
+
+      <!-- BOTTOM: TERMINAL / LOGS -->
+      <div id="terminal-panel" class="terminal-panel">
+        <div class="terminal-tabs">
+          <button class="terminal-tab active" data-tab="logs">Logs</button>
+          <button class="terminal-tab" data-tab="console">Console</button>
+          <button class="terminal-tab" data-tab="preview">Preview</button>
+          <button id="btn-terminal-collapse" class="icon-btn-sm terminal-collapse">▾</button>
+        </div>
+        <div class="terminal-body">
+          <div id="terminal-logs" class="terminal-content active"></div>
+          <div id="terminal-console" class="terminal-content"></div>
+          <div id="terminal-preview-wrap" class="terminal-content preview-content">
+            <div class="preview-toolbar">
+              <button class="device-btn active" data-device="desktop" title="Desktop">🖥</button>
+              <button class="device-btn" data-device="tablet" title="Tablet">📱</button>
+              <button class="device-btn" data-device="mobile" title="Mobile">📲</button>
+              <button id="btn-refresh-preview" class="icon-btn-sm" title="Refresh">⟳</button>
+            </div>
+            <div class="preview-frame-wrap" id="preview-frame-wrap">
+              <iframe id="preview-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-same-origin"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT: AI CHAT -->
+    <aside id="chat-panel" class="panel chat-panel">
+      <div class="panel-header">
+        <span>AI Chat</span>
+        <div class="panel-header-actions">
+          <button id="btn-new-chat" class="icon-btn-sm" title="New Conversation">＋</button>
+          <button id="btn-chat-history" class="icon-btn-sm" title="Conversation History">🕘</button>
+        </div>
+      </div>
+
+      <select id="conversation-selector" class="project-select"></select>
+
+      <div id="chat-messages" class="chat-messages"></div>
+
+      <div id="tool-permission-banner" class="tool-permission-banner hidden"></div>
+
+      <div class="chat-input-area">
+        <textarea id="chat-input" placeholder="Ask the Hive to build something… (Shift+Enter for newline)" rows="2"></textarea>
+        <div class="chat-input-actions">
+          <button id="btn-clear-chat" class="btn btn-ghost btn-sm">Clear</button>
+          <button id="btn-send-chat" class="btn btn-accent btn-sm">Send ➤</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SETTINGS MODAL -->
+<!-- ============================================================ -->
+<div id="settings-modal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Settings</span>
+      <button class="icon-btn-sm modal-close" data-close="settings-modal">✕</button>
+    </div>
+    <div class="modal-tabs">
+      <button class="modal-tab active" data-tab="general">General</button>
+      <button class="modal-tab" data-tab="ai">AI &amp; Model</button>
+      <button class="modal-tab" data-tab="tools">Tool Permissions</button>
+      <button class="modal-tab" data-tab="project">Project</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-tab-content active" data-content="general">
+        <label class="field-label">Theme</label>
+        <select id="setting-theme" class="field-select">
+          <option value="hive-dark">Hive Dark (default)</option>
+          <option value="hive-darker">Hive Darker (AMOLED)</option>
+        </select>
+        <label class="field-label">Editor Font Size</label>
+        <input type="range" id="setting-font-size" min="10" max="22" value="14" />
+        <span id="setting-font-size-val">14px</span>
+      </div>
+      <div class="modal-tab-content" data-content="ai">
+        <label class="field-label">System Prompt</label>
+        <textarea id="setting-system-prompt" rows="8" class="field-textarea"></textarea>
+        <label class="field-label">Temperature</label>
+        <input type="range" id="setting-temperature" min="0" max="1" step="0.05" value="0.7" />
+        <span id="setting-temperature-val">0.7</span>
+        <label class="field-label">Max Tokens</label>
+        <input type="number" id="setting-max-tokens" value="1024" class="field-input" />
+      </div>
+      <div class="modal-tab-content" data-content="tools">
+        <p class="field-hint">Choose which built-in tools the AI is permitted to execute automatically.</p>
+        <div id="tool-permission-list" class="tool-permission-list"></div>
+      </div>
+      <div class="modal-tab-content" data-content="project">
+        <label class="field-label">Autosave Interval (seconds)</label>
+        <input type="number" id="setting-autosave-interval" value="10" class="field-input" />
+        <button id="btn-clear-all-data" class="btn btn-danger">Erase All HiveApps Data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Generic prompt modal for new file/folder/project/rename -->
+<div id="prompt-modal" class="modal hidden">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <span id="prompt-modal-title">Input</span>
+      <button class="icon-btn-sm modal-close" data-close="prompt-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" id="prompt-modal-input" class="field-input" />
+      <div class="modal-actions">
+        <button id="prompt-modal-cancel" class="btn btn-ghost">Cancel</button>
+        <button id="prompt-modal-ok" class="btn btn-accent">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Model loading progress modal -->
+<div id="model-progress-modal" class="modal hidden">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header"><span>Loading Model</span></div>
+    <div class="modal-body">
+      <div id="model-progress-text" class="field-hint">Preparing…</div>
+      <div class="progress-bar"><div id="model-progress-fill" class="progress-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- LIBRARIES -->
+<!-- ============================================================ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://unpkg.com/monaco-editor@0.45.0/min/vs/loader.js"></script>
+
+<!-- ============================================================ -->
+<!-- HIVEAPPS SOURCE (loaded as ES modules) -->
+<!-- ============================================================ -->
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
